@@ -103,3 +103,9 @@
 .leek-dl:disabled{opacity:.7;cursor:progress}
 
 a.leek-dl{display:inline-block;text-decoration:none}
+
+/* ตัวเลขนับถอยหลังแบบวิ่งเร็ว (สไตล์ Pacific Rim): ตอนวิ่งเรืองแสงเบลอ พอล็อกเป็นค่าจริงจะ "กระแทก" ครั้งเดียว */
+b[data-u]{font-variant-numeric:tabular-nums;will-change:transform}
+b[data-u].spin{color:#9fe8ff;text-shadow:0 0 10px #00e5ff,0 0 26px rgba(0,229,255,.75);filter:blur(.8px) brightness(1.25)}
+b[data-u].lock{animation:cdlock .42s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cdlock{0%{transform:scale(1.4);color:#fff;text-shadow:0 0 24px #fff}100%{transform:scale(1)}}

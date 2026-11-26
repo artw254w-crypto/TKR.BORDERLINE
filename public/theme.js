@@ -9,8 +9,9 @@
     if (t !== cur) {
       cur = t;
       let l = document.getElementById("themeCss");
-      if (!l) { l = document.createElement("link"); l.rel = "stylesheet"; l.id = "themeCss"; document.head.appendChild(l); }
-      l.href = FILES[t];
+      if (!l && document.readyState === "loading") { document.write('<link rel="stylesheet" id="themeCss" href="' + FILES[t] + '">'); l = document.getElementById("themeCss"); } // ตอนโหลดหน้า: แทรกแบบบล็อกการวาด กันหน้ากระพริบ
+      else if (l) l.href = FILES[t];
+      if (!l) { l = document.createElement("link"); l.rel = "stylesheet"; l.id = "themeCss"; l.href = FILES[t]; document.head.appendChild(l); }
       document.documentElement.dataset.theme = t;
     }
     if (persist) { try { localStorage.setItem("trk_theme", t); } catch {} }

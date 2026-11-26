@@ -5,12 +5,13 @@
   "use strict";
   const MAXV = { d: 99, h: 23, m: 59, s: 59 }, ORDER = ["d", "h", "m", "s"];
   const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const items = new Set(), seen = {}; let loop = 0;
+  const items = new Set(), seen = {}; let loop = 0, wasLocked = false;
   const pad = (n) => String(n).padStart(2, "0");
   const parts = (s) => ({ d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 });
 
   function frame() {
-    if (document.documentElement.classList.contains("is-locked")) { clearTimeout(loop); loop = setTimeout(frame, 1000); return; } // เว็บออฟไลน์: หยุดทุกอย่าง (ไม่วิ่ง ไม่อัปเดต)
+    if (document.documentElement.classList.contains("is-locked")) { wasLocked = true; clearTimeout(loop); loop = setTimeout(frame, 1000); return; }
+    if (wasLocked) { wasLocked = false; for (const it of items) { it.prev = null; if (it.key) delete seen[it.key]; } } // กลับมาออนไลน์: ตัวเลขวิ่งใหม่แล้วล็อกเป็นเวลาที่ตั้งไว้ // เว็บออฟไลน์: หยุดทุกอย่าง (ไม่วิ่ง ไม่อัปเดต)
     const now = performance.now(); let spinning = false;
     for (const it of items) {
       const cd = it.el;
@@ -25,11 +26,11 @@
       it.prev = s;
       for (const [i, k] of ORDER.entries()) {
         const b = it.b[k]; if (!b) continue;
-        const lockAt = it.t0 + 550 + i * 260;
+        const lockAt = it.t0 + 900 + i * 380;
         let txt;
         if (it.spin && now < lockAt) {
           spinning = true;
-          const p = Math.min(1, (now - it.t0) / (lockAt - it.t0)), step = 35 + 140 * p * p; // ยิ่งใกล้ล็อกยิ่งช้า
+          const p = Math.min(1, (now - it.t0) / (lockAt - it.t0)), step = 28 + 110 * p * p; // ยิ่งใกล้ล็อกยิ่งช้า
           const bk = Math.floor(now / step);
           if (it.bucket[k] !== bk) { it.bucket[k] = bk; it.rnd = it.rnd || {}; it.rnd[k] = Math.floor(Math.random() * (MAXV[k] + 1)); }
           txt = pad((it.rnd && it.rnd[k]) || 0); b.classList.add("spin"); b.classList.remove("lock");
@@ -39,7 +40,7 @@
         }
         if (b.textContent !== txt) b.textContent = txt;
       }
-      if (it.spin && now > it.t0 + 550 + 3 * 260 + 50) it.spin = false;
+      if (it.spin && now > it.t0 + 900 + 3 * 380 + 50) it.spin = false;
     }
     // ระหว่างวิ่งอัปเดตถี่ ๆ ปกติเช็กทุก 200ms (แสดงผลเปลี่ยนเฉพาะตอนค่าเปลี่ยนจริง)
     clearTimeout(loop); loop = setTimeout(frame, spinning ? 33 : 200);
