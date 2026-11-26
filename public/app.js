@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
   // ไอคอนเส้นเรียบ (SVG sprite ใน index.html) แทนอิโมจิ: ico("name") สร้างไอคอน, label(el, "name", "ข้อความ") ใส่ไอคอน+ข้อความ
   const ico = (n, cls) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "ic" + (cls ? " " + cls : "")); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + n); s.appendChild(u); return s; };
-  const label = (el, n, t, cls) => el.replaceChildren(ico(n, cls), document.createTextNode(t));
+  const label = (el, n, t, cls) => { const k = n + "|" + t + "|" + (cls || ""); if (el._k === k) return; el._k = k; el.replaceChildren(ico(n, cls), document.createTextNode(t)); }; // ข้อความเดิม = ไม่วาดซ้ำ (กันไอคอนกระพริบ)
   // โหลดฟอนต์แบบไม่บล็อกการแสดงผล (หน้าเว็บขึ้นทันที แล้วฟอนต์ค่อยสลับเข้ามา)
   { const l = document.createElement("link"); l.rel = "stylesheet";
     l.href = "https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Prompt:wght@300;400;600;700&display=swap";
@@ -101,7 +101,9 @@
   }
   // นับถอยหลังถึงเวลาเปิดดาวน์โหลด (ทุกวินาที) ถึงเวลาแล้วดึงสถานะใหม่ทันที
   function tickOpen() {
+    if (document.documentElement.classList.contains("is-locked") || (cfg && cfg.siteOnline === false)) return; // เว็บออฟไลน์: หยุดนับ/หยุดอัปเดตทุกอย่าง (ตัวเลขยึดเวลาเป้าหมายเดิม กลับมาออนไลน์แล้วเดินต่อตรงเวลา)
     const oa = cfg && cfg.openAt || 0, cd = $("openCd");
+    if (cfg && cfg.status === "ONLINE") { if (cd && !cd.hidden) cd.hidden = true; return; } // เปิดแล้ว: ไม่แตะตัวนับ/ป้ายปุ่ม
     if (!oa) { if (cd) cd.hidden = true; return; }
     const ms = oa - (Date.now() + skew), v = left(ms);
     buildOpenCd(); cd.hidden = false;
@@ -111,13 +113,14 @@
   }
   setInterval(tickOpen, 1000);
 
+  let lastLock, lastSpecs = "", lastImg = "";
   function render() {
     if (!cfg) return;
     applyGear();
     if (window.trkTheme) window.trkTheme(cfg.theme);
     const on = cfg.status === "ONLINE";            // ใช้กับปุ่มดาวน์โหลดเท่านั้น
     const site = cfg.siteOnline !== false;          // ป้ายสถานะเว็บ (แยกอิสระ)
-    setLocked(!site);
+    if (lastLock !== !site) { lastLock = !site; setLocked(!site); } // สลับหน้าล็อกเฉพาะตอนสถานะเปลี่ยนจริง
     $("title").textContent = cfg.title;
     document.title = cfg.title;
     $("subtitle").textContent = cfg.subtitle;
@@ -138,8 +141,8 @@
     $("dlBtn").disabled = !on;
     label($("dlText"), on ? "download" : "lock", on ? "Ready to download (click here)" : "Temporarily closed for maintenance");
     tickOpen();
-    renderSpecs(cfg.specs);
-    applyImages(cfg.img);
+    { const sp = JSON.stringify(cfg.specs); if (sp !== lastSpecs) { lastSpecs = sp; renderSpecs(cfg.specs); } }
+    { const im = JSON.stringify(cfg.img); if (im !== lastImg) { lastImg = im; applyImages(cfg.img); } }
   }
 
   // โหลดค่าเว็บ: ลองซ้ำอัตโนมัติ + จำค่าล่าสุดที่โหลดสำเร็จไว้ในเครื่อง (เน็ตหลุด/เซิร์ฟเวอร์สะดุดหน้าเว็บก็ยังขึ้นปกติ) + ไม่วาดซ้ำถ้าไม่มีอะไรเปลี่ยน
@@ -968,10 +971,7 @@
   let polling = false;
   async function poll() {
     if (document.hidden || polling || saving) return;
-    polling = true;
-    const r = await api("/api/config");
-    polling = false;
-    if (r.ok && !saving) { ingest(r.data); if (JSON.stringify(r.data) !== JSON.stringify(cfg)) { cfg = r.data; render(); } }
+    polling = true; try { await loadConfig(); } finally { polling = false; }
   }
   setInterval(poll, 2000);
   document.addEventListener("visibilitychange", poll);

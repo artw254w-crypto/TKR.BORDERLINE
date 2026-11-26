@@ -10,6 +10,7 @@
   const parts = (s) => ({ d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 });
 
   function frame() {
+    if (document.documentElement.classList.contains("is-locked")) { clearTimeout(loop); loop = setTimeout(frame, 1000); return; } // เว็บออฟไลน์: หยุดทุกอย่าง (ไม่วิ่ง ไม่อัปเดต)
     const now = performance.now(); let spinning = false;
     for (const it of items) {
       const cd = it.el;

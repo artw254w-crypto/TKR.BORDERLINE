@@ -129,6 +129,7 @@
   }
 
   function tick() {
+    if (document.documentElement.classList.contains("is-locked")) return; // เว็บออฟไลน์: หยุดนับ/ไม่ดึงข้อมูลซ้ำ
     const now = Date.now() + skew; let ended = false;
     document.querySelectorAll("#evRoot .cd").forEach((cd) => { if (+cd.dataset.t - now <= 0) ended = true; });
     if (data) data.polls.forEach((p) => { if ((p.status === "live" && now >= p.endsAt) || (p.status === "upcoming" && now >= p.startsAt)) ended = true; });
@@ -311,6 +312,6 @@
     m.appendChild(box); m.addEventListener("mousedown", (e) => { if (e.target === m) m.hidden = true; }); document.body.appendChild(m);
   }
 
-  const start = () => { build(); mountAdmin(); load(); timer = setInterval(tick, 1000); setInterval(load, 5000); };
+  const start = () => { build(); mountAdmin(); load(); timer = setInterval(tick, 1000); setInterval(() => { if (!document.documentElement.classList.contains("is-locked")) load(); }, 5000); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
