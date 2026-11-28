@@ -43,7 +43,7 @@
       if (it.spin && now > it.t0 + 900 + 3 * 380 + 50) it.spin = false;
     }
     // ระหว่างวิ่งอัปเดตถี่ ๆ ปกติเช็กทุก 200ms (แสดงผลเปลี่ยนเฉพาะตอนค่าเปลี่ยนจริง)
-    clearTimeout(loop); loop = setTimeout(frame, spinning ? 33 : 200);
+    clearTimeout(loop); loop = setTimeout(frame, spinning ? 60 : 200);
   }
   window.trkCd = {
     bind(el, get, key) {

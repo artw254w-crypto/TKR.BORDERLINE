@@ -76,7 +76,7 @@
     const root = $("evRoot"); if (!root || !data) return;
     if (playing()) { pending = true; return; } // กำลังดูวิดีโออยู่ ไม่รีเฟรชทับ รอจนหยุดค่อยอัปเดต
     const keep = new Set([...root.querySelectorAll("details")].filter((d) => !d.open).map((d) => d.dataset.k));
-    root.textContent = "";
+    const frag = document.createDocumentFragment();
     if (data.releases.length) {
       const [d, b] = panel("Next drop"); d.dataset.k = "rel";
       data.releases.forEach((r) => {
@@ -86,12 +86,12 @@
         ["d:days", "h:hrs", "m:min", "s:sec"].forEach((x) => { const [k, l] = x.split(":"); const s = h("div"); const b2 = h("b", "", "00"); b2.dataset.u = k; s.appendChild(b2); s.appendChild(h("span", "", l)); cd.appendChild(s); });
         c.appendChild(cd); b.appendChild(c); window.trkCd.bind(cd, () => +cd.dataset.t - (Date.now() + skew), "r" + r.id);
       });
-      root.appendChild(d);
+      frag.appendChild(d);
     }
     if (data.announcements.length) {
       const [d, b] = panel("Announcements"); d.dataset.k = "ann";
       data.announcements.forEach((a) => { const c = h("div", "ev-card" + (a.auto ? " auto" : "")); c.appendChild(h("small", "", fmt(a.at))); c.appendChild(h("h4", "", a.title)); if (a.body) c.appendChild(h("p", "", a.body)); if (a.video) c.appendChild(player(a.video)); b.appendChild(c); });
-      root.appendChild(d);
+      frag.appendChild(d);
     }
     data.polls.forEach((p) => {
       const [d, b] = panel("Poll"); d.dataset.k = "poll" + p.id;
@@ -116,13 +116,14 @@
         }
         b.appendChild(box);
       });
-      b.appendChild(msg); root.appendChild(d);
+      b.appendChild(msg); frag.appendChild(d);
     });
     if ((data.leeks || []).length) {
       const [d, b] = panel("LEEKS"); d.dataset.k = "leek"; d.classList.add("leek");
       data.leeks.forEach((l) => { const c = h("div", "ev-card leek-card"); c.appendChild(h("h4", "", l.title)); const row = h("div", "leek-row"); row.appendChild(leekButton(l)); c.appendChild(row); b.appendChild(c); });
       root.insertBefore(d, root.firstChild);
     }
+    root.replaceChildren(frag); // สลับทีเดียว ไม่ล้างหน้าให้ว่างก่อน
     root.querySelectorAll("details").forEach((d) => { if (keep.has(d.dataset.k)) d.open = false; });
     root.hidden = !root.firstChild;
     tick();
@@ -312,6 +313,6 @@
     m.appendChild(box); m.addEventListener("mousedown", (e) => { if (e.target === m) m.hidden = true; }); document.body.appendChild(m);
   }
 
-  const start = () => { build(); mountAdmin(); load(); timer = setInterval(tick, 1000); setInterval(() => { if (!document.documentElement.classList.contains("is-locked")) load(); }, 5000); };
+  const start = () => { build(); mountAdmin(); load(); timer = setInterval(tick, 1000); setInterval(() => { if (!document.documentElement.classList.contains("is-locked")) load(); }, 15000); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
